@@ -1,0 +1,34 @@
+{
+    "name": "ponytail",
+    "version": "0.1.0+codex",
+    "description": "Codex and Claude adaptation of the open-source Ponytail project by Dietrich Gebert (MIT); promotes lean development without compromising safety.",
+    "author": {
+        "name": "Bryann Torres"
+    },
+    "license": "MIT",
+    "homepage": "https://github.com/dietrichgebert/ponytail",
+    "keywords": [
+        "yagni",
+        "code-review",
+        "simplicity",
+        "technical-debt",
+        "productivity"
+    ],
+    "skills": "./skills/",
+    "interface": {
+        "displayName": "Ponytail",
+        "shortDescription": "Keep changes minimal, safe and evidence-based.",
+        "longDescription": "Ponytail applies a lazy-senior decision ladder to development work, over-engineering reviews, audits, and debt tracking.",
+        "developerName": "Bryann Torres",
+        "category": "Productivity",
+        "capabilities": [
+            "Interactive",
+            "Review"
+        ],
+        "defaultPrompt": [
+            "Use Ponytail to make this change with the smallest safe diff.",
+            "Review my current diff for unnecessary complexity.",
+            "Audit this repository for removable complexity."
+        ]
+    }
+}
