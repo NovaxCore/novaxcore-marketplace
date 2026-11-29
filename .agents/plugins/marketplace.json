@@ -7,7 +7,7 @@
         {
             "name": "ponytail",
             "source": {
-                "source": "novaxcore",
+                "source": "local",
                 "path": "./plugins/ponytail"
             },
             "policy": {
