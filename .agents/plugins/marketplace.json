@@ -1,0 +1,20 @@
+{
+    "name": "novaxcore-marketplace",
+    "interface": {
+        "displayName": "NovaXCore Marketplace"
+    },
+    "plugins": [
+        {
+            "name": "ponytail",
+            "source": {
+                "source": "novaxcore",
+                "path": "./plugins/ponytail"
+            },
+            "policy": {
+                "installation": "AVAILABLE",
+                "authentication": "ON_INSTALL"
+            },
+            "category": "Productivity"
+        }
+    ]
+}
