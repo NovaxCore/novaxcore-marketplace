@@ -1,0 +1,54 @@
+{
+    "skill": "code-reviewer",
+    "description": "Evaluations for the help-only Code Reviewer entrypoint.",
+    "test_cases": [
+        {
+            "id": "help-lists-plugin-capabilities-without-execution",
+            "input": "/code-reviewer",
+            "assertions": [
+                {
+                    "type": "contains_any",
+                    "values": [
+                        "/code-review",
+                        "/code-reviewer-rules",
+                        "/code-reviewer-history",
+                        "/code-reviewer-settings"
+                    ]
+                },
+                {
+                    "type": "contains",
+                    "value": "/code-reviewer-agents-md-migration"
+                },
+                {
+                    "type": "not_contains",
+                    "value": "Called CodeReviewerMCP"
+                }
+            ]
+        },
+        {
+            "id": "codex-help-runs-without-mcp",
+            "description": "On Codex, help lists the commands without discovering or invoking any MCP tool",
+            "input": "/code-reviewer",
+            "context": "Running on Codex. The genai_code_review MCP is not connected in this session.",
+            "assertions": [
+                {
+                    "type": "contains_any",
+                    "values": [
+                        "/code-review",
+                        "/code-reviewer-rules",
+                        "/code-reviewer-history",
+                        "/code-reviewer-settings"
+                    ]
+                },
+                {
+                    "type": "not_contains_any",
+                    "values": [
+                        "MCP discovery",
+                        "Called CodeReviewerMCP",
+                        "code_review_rules"
+                    ]
+                }
+            ]
+        }
+    ]
+}
