@@ -60,6 +60,15 @@ def heading_of(path):
     return ""
 
 
+def js_json(value):
+    return (json.dumps(value, ensure_ascii=False)
+            .replace("&", "\\u0026")
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029"))
+
+
 def main():
     args = sys.argv[1:]
     out = None
@@ -129,8 +138,8 @@ def main():
     bundle = {"nodes": nodes, "bodies": bodies, "types": types, "palette": palette,
               "edges": [{"data": {"id": f"{s}__{t}", "source": s, "target": t}} for s, t in sorted(edges)],
               "root": max(degree, key=degree.get) if degree else (nodes[0]["data"]["id"] if nodes else "")}
-    data = json.dumps(bundle, ensure_ascii=False).replace("</", "<\\/")
-    html = SHELL.replace("__NAME__", json.dumps(" + ".join(names))).replace("__DATA__", data)
+    data = js_json(bundle)
+    html = SHELL.replace("__NAME__", js_json(" + ".join(names))).replace("__DATA__", data)
     out.write_text(html, encoding="utf-8", newline="\n")
     print(f"wrote {out.name}: {len(nodes)} nodes, {len(edges)} edges")
 
@@ -139,6 +148,7 @@ SHELL = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src https: data:; connect-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'">
 <title>OKF Bundle Viewer</title>
 <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
@@ -522,7 +532,7 @@ window.BUNDLE = __DATA__;
     const body = bundle.bodies[conceptId] || "";
     const html = marked.parse(body, { breaks: false, gfm: true });
     const bodyEl = document.getElementById("detail-body");
-    bodyEl.innerHTML = html;
+    bodyEl.replaceChildren(sanitizeHtml(html));
     rewriteInternalLinks(bodyEl);
 
     const bl = backlinks[conceptId] || [];
@@ -551,6 +561,67 @@ window.BUNDLE = __DATA__;
     cy.animate({ center: { eles: node }, zoom: Math.max(cy.zoom(), 1.0) }, { duration: 200 });
   }
 
+  function sanitizeHtml(html) {
+    const allowedTags = new Set([
+      "P", "BR", "STRONG", "EM", "B", "I", "A", "UL", "OL", "LI",
+      "BLOCKQUOTE", "CODE", "PRE", "H1", "H2", "H3", "H4", "H5", "H6",
+      "HR", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TH", "TD",
+      "DL", "DT", "DD", "S", "DEL"
+    ]);
+    const dangerousTags = new Set([
+      "SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH",
+      "IMG", "VIDEO", "AUDIO", "SOURCE", "CANVAS", "FORM", "INPUT",
+      "BUTTON", "TEXTAREA", "SELECT", "OPTION"
+    ]);
+    const template = document.createElement("template");
+    template.innerHTML = html;
+
+    function safeUrl(value) {
+      const url = (value || "").trim();
+      if (!url) return null;
+      if (url.startsWith("#") || url.startsWith("/") || url.startsWith("./") || url.startsWith("../")) {
+        return url;
+      }
+      if (/^(https?:|mailto:|tel:)/i.test(url)) return url;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return null;
+      return url;
+    }
+
+    function clean(parent) {
+      const fragment = document.createDocumentFragment();
+      for (const node of parent.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          fragment.appendChild(document.createTextNode(node.textContent));
+          continue;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        if (dangerousTags.has(node.tagName)) continue;
+        if (!allowedTags.has(node.tagName)) {
+          fragment.appendChild(clean(node));
+          continue;
+        }
+        const cleanNode = document.createElement(node.tagName.toLowerCase());
+        if (node.tagName === "A") {
+          const href = safeUrl(node.getAttribute("href"));
+          if (href) cleanNode.setAttribute("href", href);
+          const title = node.getAttribute("title");
+          if (title) cleanNode.setAttribute("title", title);
+        }
+        if (["TABLE", "TH", "TD"].includes(node.tagName)) {
+          const colspan = node.getAttribute("colspan");
+          const rowspan = node.getAttribute("rowspan");
+          if (colspan && /^\d+$/.test(colspan)) cleanNode.setAttribute("colspan", colspan);
+          if (rowspan && /^\d+$/.test(rowspan)) cleanNode.setAttribute("rowspan", rowspan);
+        }
+        cleanNode.appendChild(clean(node));
+        fragment.appendChild(cleanNode);
+      }
+      return fragment;
+    }
+
+    return clean(template.content);
+  }
+
   function rewriteInternalLinks(root) {
     root.querySelectorAll("a[href]").forEach((a) => {
       const href = a.getAttribute("href");
@@ -559,7 +630,7 @@ window.BUNDLE = __DATA__;
         const target = href.slice(1, -3);
         if (nodeIndex[target]) {
           a.className = "internal";
-          a.setAttribute("href", "javascript:void(0)");
+          a.setAttribute("href", "#");
           a.addEventListener("click", (e) => {
             e.preventDefault();
             showDetail(target);
