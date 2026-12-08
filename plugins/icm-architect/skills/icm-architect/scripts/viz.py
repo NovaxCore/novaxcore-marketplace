@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Draw one or more graph files written by links.py into one viz.html.
 
-    python -I _tools/viz.py graph.jsonl [more.jsonl ...] [-o viz.html]
+    python -I _tools/viz.py graph.jsonl [more.jsonl ...] [-o viz.html] [--root TRUSTED_ROOT]
 
 Writes viz.html beside the first graph file unless -o names another path. Standard library only.
+Each graph root must be inside the graph file's directory, or inside TRUSTED_ROOT when --root is
+provided. Node files must be Markdown files inside their graph root.
 The page loads cytoscape and marked from jsDelivr, so viewing it needs the internet.
 - A node is a .md file; catalogs and logs (AGENTS.md and its pointers, index.md, _index.md,
   log.md) are left out because they link to everything.
@@ -29,17 +31,47 @@ CATALOGS = {"agents.md", "claude.md", "gemini.md", "index.md", "_index.md", "log
 LINK = re.compile(r"\[([^\]]*)\]\((<[^>]+>|[^)\s]+)\)")
 
 
-def load(path):
+def is_within(path, root):
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def load(path, trusted_root=None):
     root, nodes, edges = None, [], []
+    graph_dir = path.resolve().parent
+    trusted_root = (trusted_root or graph_dir).resolve()
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         if line.strip():
             item = json.loads(line)
+            if not isinstance(item, dict):
+                raise ValueError(f"{path}: each graph line must be a JSON object")
             if "root" in item:
-                root = (path.resolve().parent / item["root"]).resolve()  # relative to the graph file
+                if (not isinstance(item["root"], str) or not item["root"]
+                        or Path(item["root"]).is_absolute()):
+                    raise ValueError(f"{path}: graph root must be a non-empty relative path")
+                root = (graph_dir / item["root"]).resolve()
             elif "node" in item:
                 nodes.append(item)
             elif "edge" in item:
                 edges.append(item["edge"])
+    if root is None:
+        raise ValueError(f"{path}: graph has no root")
+    if not is_within(root, trusted_root):
+        raise ValueError(f"{path}: graph root is outside trusted root {trusted_root}")
+    if not root.is_dir():
+        raise ValueError(f"{path}: graph root is not a directory: {root}")
+    for node in nodes:
+        name = node.get("node")
+        if not isinstance(name, str) or not name or Path(name).is_absolute():
+            raise ValueError(f"{path}: node path must be a non-empty relative path")
+        resolved = (root / name).resolve()
+        if not is_within(resolved, root):
+            raise ValueError(f"{path}: node path is outside graph root: {name}")
+        if not resolved.is_file() or resolved.suffix.lower() != ".md":
+            raise ValueError(f"{path}: node is not a Markdown file: {name}")
     return root, nodes, edges
 
 
@@ -72,13 +104,24 @@ def js_json(value):
 def main():
     args = sys.argv[1:]
     out = None
+    trusted_root = None
     if "-o" in args:
         i = args.index("-o")
+        if i + 1 == len(args):
+            sys.exit("-o requires an output path")
         out = Path(args[i + 1]).resolve()
         del args[i:i + 2]
+    if "--root" in args:
+        i = args.index("--root")
+        if i + 1 == len(args):
+            sys.exit("--root requires a directory")
+        trusted_root = Path(args[i + 1]).resolve()
+        del args[i:i + 2]
+        if not trusted_root.is_dir():
+            sys.exit(f"--root is not a directory: {trusted_root}")
     if not args:
         sys.exit(__doc__)
-    graphs = [load(Path(a)) for a in args]
+    graphs = [load(Path(a), trusted_root) for a in args]
     out = out or Path(args[0]).resolve().parent / "viz.html"
     many = len(graphs) > 1
 
@@ -577,14 +620,16 @@ window.BUNDLE = __DATA__;
     template.innerHTML = html;
 
     function safeUrl(value) {
-      const url = (value || "").trim();
+      if (typeof value !== "string" || /[\u0000-\u001f\u007f]/.test(value)) return null;
+      const url = value.trim();
       if (!url) return null;
-      if (url.startsWith("#") || url.startsWith("/") || url.startsWith("./") || url.startsWith("../")) {
-        return url;
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) return url;
+      try {
+        const protocol = new URL(url).protocol.toLowerCase();
+        return ["http:", "https:", "mailto:", "tel:"].includes(protocol) ? url : null;
+      } catch {
+        return null;
       }
-      if (/^(https?:|mailto:|tel:)/i.test(url)) return url;
-      if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return null;
-      return url;
     }
 
     function clean(parent) {
