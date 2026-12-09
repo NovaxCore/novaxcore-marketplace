@@ -5,7 +5,7 @@ description: Apply explicitly approved additions, revisions, or retirements to t
 
 # Update approved review rules
 
-Read [code-reviewer-rules](../code-reviewer-rules/SKILL.md) and its [catalog lifecycle](../code-reviewer-rules/references/catalog-lifecycle.md). Use its catalog script, resolved from that skill's directory. Updates live in the persistent user store and are immediately available to later reviews and sessions using that store.
+Read [review-rules](../review-rules/SKILL.md) and its [catalog lifecycle](../review-rules/references/catalog-lifecycle.md). Use its catalog script, resolved from that skill's directory. Updates live in the persistent user store and are immediately available to later reviews and sessions using that store.
 
 1. Read the effective catalog and publication status. Inspect the requested rules or mining proposal, evidence, scope, exceptions, and conflicts. Existing global rules are general; learned application conventions retain their supported scope. Do not broaden a rule merely to make it globally accessible.
 2. Prepare an `update.json` with the current `base_effective_sha256` and concrete `add`, `revise`, or `retire` operations. Include all approved rule content and provenance; do not copy private raw datasets into the catalog. Preserve stable IDs and increase changed versions by one from the highest effective or conflicting local version. Keep proposal artifacts in a unique directory under the persistent store's `proposals/` unless the user chooses another destination.

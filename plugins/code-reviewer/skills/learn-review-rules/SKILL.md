@@ -15,7 +15,7 @@ Use only repositories the user explicitly selects with `--repo owner/name`; neve
 
 Open PRs include drafts, which must be identified as provisional. Exclude closed, unmerged PRs. `mine` restricts authorship; it does not establish a team convention.
 
-Read [code-reviewer-rules](../code-reviewer-rules/SKILL.md) for the effective shared catalog, its digest, conflicts, and persistent store. Read applicable instructions. A user-selected project catalog may be additional evidence; it is not automatically active in the shared store. Record repositories, window, author scope, SHAs, and actual coverage. Selection by `updatedAt` finds candidate PRs; only comments/decisions within the window provide new support. Preserve earlier context labeled as historical. A recent reply does not make an entire old thread new evidence.
+Read [review-rules](../review-rules/SKILL.md) for the effective shared catalog, its digest, conflicts, and persistent store. Read applicable instructions. A user-selected project catalog may be additional evidence; it is not automatically active in the shared store. Record repositories, window, author scope, SHAs, and actual coverage. Selection by `updatedAt` finds candidate PRs; only comments/decisions within the window provide new support. Preserve earlier context labeled as historical. A recent reply does not make an entire old thread new evidence.
 
 ## Extract and enrich
 
@@ -55,7 +55,7 @@ Do not extend a rule across repositories just because they share an organization
 
 ## Deliver and approve
 
-Under the persistent store's `proposals/<run-id>/` directory, write `rules.yaml`, `report.md`, and a provenance/coverage manifest unless the user selects another destination. Record that absolute path. Include the effective catalog digest as the proposal base; use JSON for the executable `update.json` described in [catalog lifecycle](../code-reviewer-rules/references/catalog-lifecycle.md). A legacy `.agents/review-rules/team-rules.yaml` may be read as additional scoped evidence but is not imported implicitly. Do not overwrite or activate existing rules, modify AGENTS, or change review instructions during mining.
+Under the persistent store's `proposals/<run-id>/` directory, write `rules.yaml`, `report.md`, and a provenance/coverage manifest unless the user selects another destination. Record that absolute path. Include the effective catalog digest as the proposal base; use JSON for the executable `update.json` described in [catalog lifecycle](../review-rules/references/catalog-lifecycle.md). A legacy `.agents/review-rules/team-rules.yaml` may be read as additional scoped evidence but is not imported implicitly. Do not overwrite or activate existing rules, modify AGENTS, or change review instructions during mining.
 
 The report includes candidate rules and observations, decisions/counterexamples, conflicts, insufficient evidence, proposed changes to existing rules, specific links, and extraction limits. Distinguish observations from inferences. Repeating a run with the same IDs must not duplicate support. Do not publish comments, resolve threads, or modify GitHub.
 

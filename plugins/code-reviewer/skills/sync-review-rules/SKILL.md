@@ -5,7 +5,7 @@ description: Discover persistent review-rule changes awaiting marketplace public
 
 # Synchronize review rules with the marketplace
 
-Read [code-reviewer-rules](../code-reviewer-rules/SKILL.md) and [catalog lifecycle](../code-reviewer-rules/references/catalog-lifecycle.md). Resolve the catalog script from that skill's directory. Discovery and preparing a reviewable diff are part of this skill; commit/push follow the user's publication authorization. A request to check for pending changes alone does not authorize pushing them.
+Read [review-rules](../review-rules/SKILL.md) and [catalog lifecycle](../review-rules/references/catalog-lifecycle.md). Resolve the catalog script from that skill's directory. Discovery and preparing a reviewable diff are part of this skill; commit/push follow the user's publication authorization. A request to check for pending changes alone does not authorize pushing them.
 
 ## Discover durable pending work
 
@@ -20,7 +20,7 @@ Run the installed script against the source checkout's bundle, using the same us
 
 ```bash
 python3 scripts/catalog.py \
-  --bundle /absolute/marketplace/plugins/code-reviewer/skills/code-reviewer-rules/references/default-rules.json \
+  --bundle /absolute/marketplace/plugins/code-reviewer/skills/review-rules/references/default-rules.json \
   status
 ```
 

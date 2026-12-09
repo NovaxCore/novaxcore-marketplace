@@ -3,6 +3,7 @@ import copy
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import stat
 import tempfile
@@ -128,7 +129,8 @@ class CaptureTests(unittest.TestCase):
                                       "--out", str(out)]), patch("sys.stdout", new_callable=io.StringIO) as stdout:
                 mod.main()
             self.assertEqual(json.loads(out.read_text()), payload)
-            self.assertEqual(stat.S_IMODE(out.stat().st_mode), 0o600)
+            if os.name == "posix":
+                self.assertEqual(stat.S_IMODE(out.stat().st_mode), 0o600)
             self.assertEqual(json.loads(stdout.getvalue())["pr"], payload["pull_request"]["url"])
             self.assertNotIn("Historical requirements", stdout.getvalue())
 

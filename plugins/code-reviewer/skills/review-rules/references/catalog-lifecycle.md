@@ -2,7 +2,7 @@
 
 ## Storage and baseline
 
-Bundled source: `code-reviewer-rules/references/default-rules.json`, schema version 1. It contains a positive `catalog_version`, purpose, and an ordered `rules` list. The current baseline contains eight shared criteria and six code-review protocol sections. The protocol introduction is `purpose`; the defaults are general unless an approved local update narrows a rule's scope.
+Bundled source: `review-rules/references/default-rules.json`, schema version 1. It contains a positive `catalog_version`, purpose, and an ordered `rules` list. The current baseline contains eight shared criteria and six code-review protocol sections. The protocol introduction is `purpose`; the defaults are general unless an approved local update narrows a rule's scope.
 
 User state: `~/.novaxcore/review-rules/state.json`, or the explicitly selected `NOVAXCORE_REVIEW_RULES_HOME` / `--state-dir`. `--state-dir` takes precedence over the environment variable. The same path is used by both clients. Reads do not initialize it; the first approved update creates a private user-owned directory and mode-0600 state. Do not redirect state into a cache or temporary directory to bypass permissions.
 

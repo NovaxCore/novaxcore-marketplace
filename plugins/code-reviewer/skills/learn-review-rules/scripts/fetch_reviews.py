@@ -2,6 +2,7 @@
 """Read-only GitHub extraction. Requires Python 3.10+ and authenticated gh."""
 import argparse
 import datetime as dt
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,15 @@ import re
 import subprocess
 import sys
 import tempfile
+
+RULES_CATALOG_PATH = (
+    Path(__file__).resolve().parents[3] / "skills" / "review-rules" / "scripts" / "catalog.py"
+)
+catalog_spec = importlib.util.spec_from_file_location("review_rules_catalog", RULES_CATALOG_PATH)
+if catalog_spec is None or catalog_spec.loader is None:
+    raise ImportError(f"Could not load review-rules security helpers from {RULES_CATALOG_PATH}")
+rules_catalog = importlib.util.module_from_spec(catalog_spec)
+catalog_spec.loader.exec_module(rules_catalog)
 
 ACTOR = "author{login __typename}"
 HEADER = """id number title url state isDraft createdAt updatedAt mergedAt
@@ -41,6 +51,7 @@ def request(query, variables):
     result = subprocess.run(
         ["gh", "api", "graphql", "--input", "-"],
         input=json.dumps({"query": query, "variables": variables}),
+        encoding="utf-8",
         text=True, capture_output=True, timeout=90)
     if result.returncode:
         # Do not echo potentially sensitive API response bodies or subprocess stderr.
@@ -156,11 +167,19 @@ def write_private(path, payload):
     descriptor, temporary = tempfile.mkstemp(prefix=".reviews-", dir=path.parent)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as out:
+            protect_private_file(temporary)
             json.dump(payload, out, ensure_ascii=False, indent=2)
             out.write("\n")
         os.link(temporary, path)
     finally:
         os.unlink(temporary)
+
+
+def protect_private_file(path):
+    path = Path(path)
+    if os.name == "nt":
+        rules_catalog.set_windows_private(path, directory=False)
+    rules_catalog.check_private(path)
 
 
 def main():

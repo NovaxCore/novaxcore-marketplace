@@ -1,10 +1,12 @@
 """Regression checks for completeness, state boundary and publication semantics."""
+import base64
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -33,6 +35,14 @@ class ExtractionTests(unittest.TestCase):
         with patch.object(mod.subprocess, "run", return_value=reply):
             with self.assertRaises(RuntimeError):
                 mod.request("query{viewer{login}}", {})
+
+    def test_graphql_stdout_uses_utf8_for_accents_and_emoji(self):
+        stdout = json.dumps({"data": {"text": "café 😀"}}, ensure_ascii=False)
+        reply = SimpleNamespace(returncode=0, stdout=stdout)
+        with patch.object(mod.subprocess, "run", return_value=reply) as run:
+            result = mod.request("query{viewer{login}}", {})
+        self.assertEqual(result["text"], "café 😀")
+        self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
 
     def test_discovery_stops_at_window_and_requests_only_eligible_states(self):
         observed = []
@@ -113,6 +123,58 @@ class ExtractionTests(unittest.TestCase):
                 mod.write_private(path, {"complete": False})
             self.assertTrue(json.loads(path.read_text())["complete"])
             self.assertEqual(len(list(Path(tmp).iterdir())), 1)
+
+    def test_private_permissions_are_applied_before_payload_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "evidence.json"
+            original = mod.protect_private_file
+
+            def protect_before_write(temporary):
+                self.assertEqual(Path(temporary).stat().st_size, 0)
+                original(temporary)
+
+            with patch.object(mod, "protect_private_file", side_effect=protect_before_write) as protect:
+                mod.write_private(path, {"synthetic": "content"})
+            protect.assert_called_once()
+
+    @unittest.skipUnless(os.name == "nt", "Windows ACL inheritance is platform-specific")
+    def test_private_output_replaces_inherited_everyone_access(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            environment = os.environ.copy()
+            environment["NOVAXCORE_TEST_DIRECTORY"] = str(root)
+            script = r"""
+$ErrorActionPreference = 'Stop'
+$directory = $env:NOVAXCORE_TEST_DIRECTORY
+$acl = Get-Acl -LiteralPath $directory
+$everyone = [System.Security.Principal.SecurityIdentifier]::new('S-1-1-0')
+$inheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor
+               [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
+$rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
+    $everyone,
+    [System.Security.AccessControl.FileSystemRights]::ReadAndExecute,
+    $inheritance,
+    [System.Security.AccessControl.PropagationFlags]::None,
+    [System.Security.AccessControl.AccessControlType]::Allow)
+$acl.AddAccessRule($rule)
+Set-Acl -LiteralPath $directory -AclObject $acl
+$probe = Join-Path $directory 'acl-probe'
+[System.IO.File]::WriteAllText($probe, '')
+$probeAcl = Get-Acl -LiteralPath $probe
+$inherited = @($probeAcl.Access | Where-Object {
+    $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -eq 'S-1-1-0' -and
+    $_.IsInherited
+})
+Remove-Item -LiteralPath $probe
+if ($inherited.Count -eq 0) { throw 'Test setup did not create inherited Everyone access' }
+"""
+            encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+                env=environment, text=True, capture_output=True, timeout=15, check=True)
+            path = root / "evidence.json"
+            mod.write_private(path, {"synthetic": "private"})
+            mod.rules_catalog.check_private(path)
 
 
 if __name__ == "__main__":

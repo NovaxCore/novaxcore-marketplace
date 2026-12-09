@@ -11,7 +11,7 @@ Run this retrospective only when the user explicitly identifies a merged PR by U
 
 Accept a PR URL, or require both the exact repository and PR number. Do not search for a PR from a branch name or infer missing repository context from the current checkout or its remotes. If the reference is incomplete or ambiguous, ask for the exact target. Do not invent comments. An open or closed-unmerged PR is not a completed retrospective: report its state and wait for merge unless the user explicitly requests a provisional analysis; label all such outcomes provisional and use direct read-only tools rather than bypassing the merged-only extractor.
 
-Read [code-reviewer-rules](../code-reviewer-rules/SKILL.md) to capture the effective catalog, versions, scope, conflicts, and digest. Existing local instructions govern the present session; historical policies are evidence about the implementation at that time.
+Read [review-rules](../review-rules/SKILL.md) to capture the effective catalog, versions, scope, conflicts, and digest. Existing local instructions govern the present session; historical policies are evidence about the implementation at that time.
 
 ## Collect the lifetime evidence
 
@@ -42,7 +42,7 @@ For each lesson, explain what to inspect earlier in the next implementation, the
 
 ## Propose and deliver
 
-Use [the learning schema](../learn-review-rules/references/rules.md) and [catalog lifecycle](../code-reviewer-rules/references/catalog-lifecycle.md). This PR is one independent change family, regardless of commit count, reviewers, bot runs, or discussion length. Record single-case support. A verified case with an explicit decision and technical rationale may justify a limited-support candidate; otherwise retain an observation or an open question. Compare existing independent catalog evidence without fetching other PRs unless the user expands scope. Do not generalize an application-specific lesson to all repositories.
+Use [the learning schema](../learn-review-rules/references/rules.md) and [catalog lifecycle](../review-rules/references/catalog-lifecycle.md). This PR is one independent change family, regardless of commit count, reviewers, bot runs, or discussion length. Record single-case support. A verified case with an explicit decision and technical rationale may justify a limited-support candidate; otherwise retain an observation or an open question. Compare existing independent catalog evidence without fetching other PRs unless the user expands scope. Do not generalize an application-specific lesson to all repositories.
 
 Under the persistent catalog store's `proposals/<run-id>/` (or a user-selected destination), save:
 

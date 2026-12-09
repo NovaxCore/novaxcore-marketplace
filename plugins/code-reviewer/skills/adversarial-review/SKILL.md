@@ -18,7 +18,7 @@ evidence supports them.
 
 ## Load shared review rules
 
-Read [code-reviewer-rules](../code-reviewer-rules/SKILL.md) before either mode and load its
+Read [review-rules](../review-rules/SKILL.md) before either mode and load its
 resolved catalog. It contains the existing shared rules and complete adaptive
 code-review protocol, plus approved persistent updates when present. Apply only
 rules matching this repository, path, language, and scenario; respect exceptions

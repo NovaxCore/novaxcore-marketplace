@@ -2,9 +2,9 @@
 
 ## Separate artifacts
 
-The shared approved catalog is resolved by [code-reviewer-rules](../../code-reviewer-rules/SKILL.md) from bundled defaults and durable user overrides. Mining reads it and writes proposals under the persistent store's `proposals/<run-id>/`; it never silently changes which rules are effective. Legacy project-local `team-rules.yaml` files are additional evidence, not automatic shared activation. A user can select another proposal destination.
+The shared approved catalog is resolved by [review-rules](../../review-rules/SKILL.md) from bundled defaults and durable user overrides. Mining reads it and writes proposals under the persistent store's `proposals/<run-id>/`; it never silently changes which rules are effective. Legacy project-local `team-rules.yaml` files are additional evidence, not automatic shared activation. A user can select another proposal destination.
 
-Each mining proposal includes schema version, run ID, `base_effective_sha256`, operations, and observations. Preserve IDs and current versions; deduplicate evidence references by ID rather than extraction date. [Catalog lifecycle](../../code-reviewer-rules/references/catalog-lifecycle.md) defines the executable JSON delta used by `update-review-rules`, with the full rule for each add/revise/retire operation. A concurrent base change requires reconciliation and approval of changed content. Keep candidate content separate from effective active rules.
+Each mining proposal includes schema version, run ID, `base_effective_sha256`, operations, and observations. Preserve IDs and current versions; deduplicate evidence references by ID rather than extraction date. [Catalog lifecycle](../../review-rules/references/catalog-lifecycle.md) defines the executable JSON delta used by `update-review-rules`, with the full rule for each add/revise/retire operation. A concurrent base change requires reconciliation and approval of changed content. Keep candidate content separate from effective active rules.
 
 Rule schema without fabricated evidence values:
 
