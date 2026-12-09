@@ -1,0 +1,16 @@
+{
+    "name": "icm-architect",
+    "description": "Codex and Claude adaptation of the MIT-licensed Interpretable Context Methodology by Van Clief and McDermott; designs auditable, agent-ready workspaces.",
+    "version": "0.1.0",
+    "author": {
+        "name": "Bryann Torres"
+    },
+    "license": "MIT",
+    "keywords": [
+        "agent-context",
+        "workspace-architecture",
+        "context-engineering",
+        "knowledge-management",
+        "repository-mapping"
+    ]
+}
