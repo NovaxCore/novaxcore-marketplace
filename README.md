@@ -4,6 +4,10 @@ Reusable plugins and agent skills for **Codex** and **Claude Code**.
 
 ## Plugins
 
+### [ICM Architect](./plugins/icm-architect/)
+
+Designs or restructures processes, knowledge bases, repositories, and vaults into auditable ICM workspaces, using folder structure to guide agent context. Includes reusable templates and optional scripts for link checks, indexes, visualizations, and source-quote verification.
+
 ### [Code Reviewer](./plugins/code-reviewer/)
 
 Workflows for evidence-based code review, deeper code exploration, and review-rule management.
@@ -33,7 +37,7 @@ Skills:
 
 ## Marketplace catalogs
 
-Both marketplace catalogs currently list **Code Reviewer** and **Ponytail**:
+Both marketplace catalogs currently list **ICM Architect**, **Ponytail**, and **Code Reviewer**:
 
 - [Claude Code catalog](./.claude-plugin/marketplace.json)
 - [Codex catalog](./.agents/plugins/marketplace.json)
