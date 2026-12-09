@@ -10,6 +10,11 @@
     },
     "plugins": [
         {
+            "name": "icm-architect",
+            "source": "./plugins/icm-architect",
+            "category": "Productivity"
+        },
+        {
             "name": "ponytail",
             "source": "./plugins/ponytail",
             "category": "Productivity"

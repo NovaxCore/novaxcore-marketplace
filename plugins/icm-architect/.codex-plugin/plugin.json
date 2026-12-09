@@ -1,0 +1,34 @@
+{
+    "name": "icm-architect",
+    "version": "0.1.0+codex",
+    "description": "Codex and Claude adaptation of the MIT-licensed Interpretable Context Methodology by Van Clief and McDermott; designs auditable, agent-ready workspaces.",
+    "author": {
+        "name": "Bryann Torres"
+    },
+    "license": "MIT",
+    "homepage": "https://github.com/RinDig/icm-architect",
+    "keywords": [
+        "agent-context",
+        "workspace-architecture",
+        "context-engineering",
+        "knowledge-management",
+        "repository-mapping"
+    ],
+    "skills": "./skills/",
+    "interface": {
+        "displayName": "ICM Architect",
+        "shortDescription": "Design agent-ready workspaces with clear context and checks.",
+        "longDescription": "Build or restructure processes, knowledge bases, and repositories into auditable ICM workspaces, with folder structure guiding agent context and review.",
+        "developerName": "Bryann Torres",
+        "category": "Productivity",
+        "capabilities": [
+            "Interactive",
+            "Review"
+        ],
+        "defaultPrompt": [
+            "Build an ICM workspace for this process using the smallest structure that fits.",
+            "Restructure this workspace into ICM, proposing changes before moving files.",
+            "Map this repository so an agent can see what a change will affect."
+        ]
+    }
+}
