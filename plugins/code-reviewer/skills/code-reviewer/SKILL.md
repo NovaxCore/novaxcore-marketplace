@@ -2,7 +2,7 @@
 name: code-reviewer
 description: >
   Show the Code Reviewer plugin help and route users to its available
-  commands. Use when the user asks what the plugin can do, asks for help, or
+  skills. Use when the user asks what the plugin can do, asks for help, or
   invokes /code-reviewer. Do not run reviews, MCP tools, git commands, or
   mutate settings/rules from this skill.
 license: MIT
@@ -10,29 +10,26 @@ metadata:
   version: 1.0.0
   author: Bryann Torres
   category: code-quality
-  tags: [code-review, help, fury]
+  tags: [code-review, help]
   command: /code-reviewer
 ---
 
-# Fury Code Reviewer Help
+# Code Reviewer Help
 
 Always show the following help and stop. Do not call tools or infer an action.
 
 ```text
 Code Reviewer
 
-Available commands:
-  Review current changes:   /code-review
-  Review a PR by number:    /code-review <PR_NUMBER>
-  Review a PR by URL:       /code-review <PR_URL>
-  List or view rules:       /code-reviewer-rules list
-  Create, edit, associate,
-  move, or delete a rule:   /code-reviewer-rules help
-  Preview or test rules:    /code-reviewer-rules help
-  Migrate custom rules to
-  AGENTS.md / REVIEW.md:    /code-reviewer-agents-md-migration
-  View review history:      /code-reviewer-history
-  View or change settings:  /code-reviewer-settings help
+Available skills:
+  Review current changes:       code-reviewer:adversarial-review
+  Explore code in depth:        code-reviewer:deep-exploration
+  Read shared review rules:     code-reviewer:review-rules
+  Learn from review history:    code-reviewer:learn-review-rules
+  Retrospective for one PR:     code-reviewer:learn-from-pr
+  Apply approved rule changes:  code-reviewer:update-review-rules
+  Publish approved rules:       code-reviewer:sync-review-rules
 
-Rules and settings changes require an explicit confirmation before execution.
+PR-learning skills require an explicitly selected repository and PR scope.
+Rule activation requires explicit approval; publication requires authorization.
 ```

@@ -1,0 +1,32 @@
+{
+  "name": "code-reviewer",
+  "version": "0.1.0+codex",
+  "description": "Adversarial code reviews, PR retrospectives, and governed review-rule workflows.",
+  "author": {
+    "name": "Bryann Torres"
+  },
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "quality",
+    "pull-requests",
+    "review-rules"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Code Reviewer",
+    "shortDescription": "Review changes with evidence and scoped criteria.",
+    "longDescription": "Provides adversarial reviews, code exploration, PR retrospectives, and explicitly approved review-rule workflows.",
+    "developerName": "Bryann Torres",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Review"
+    ],
+    "defaultPrompt": [
+      "Review my current changes using code-reviewer:adversarial-review.",
+      "Analyze this exact merged PR using code-reviewer:learn-from-pr.",
+      "Show the shared rules using code-reviewer:review-rules."
+    ]
+  }
+}

@@ -13,6 +13,11 @@
             "name": "ponytail",
             "source": "./plugins/ponytail",
             "category": "Productivity"
+        },
+        {
+            "name": "code-reviewer",
+            "source": "./plugins/code-reviewer",
+            "category": "Productivity"
         }
     ]
 }
