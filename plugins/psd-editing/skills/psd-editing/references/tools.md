@@ -41,9 +41,13 @@ python scripts/psd_workbench.py manual-copy input.psd edit-mask.psd --layer 0/1 
 python scripts/psd_workbench.py merge-mask edit-mask.psd latest.psd integrated.psd --target-layer 0/1 --record handoff.json
 ```
 
-`manual-copy` makes a byte-identical copy and records the original pixel mask. The layer must already have a mask and be effectively visible. Preparing a visible sample or a new mask is a separate explicit edit before this handoff.
+`extract-mask` writes the pixel component to a full-canvas grayscale PNG. Inspection hashes stored pixel samples, including those outside the canvas, so the hash can change even when this PNG looks identical.
 
-`merge-mask` copies only pixel-mask channels and metadata into the latest master. It rejects changed canvas sizes, mismatched layer names, unchanged handoff masks and independently changed target masks. Other handoff changes, including vector-mask edits, are outside this command's scope: inspect and integrate them deliberately. The helper supports 8-bit RGB writes; do not use it as a generic high-depth conversion tool.
+`manual-copy` makes a byte-identical copy and records the original pixel mask. Select an effectively visible layer with a simple pixel mask in an 8-bit RGB document. Combined or vector masks require manual integration. Choose distinct paths for the copy and record.
+
+`merge-mask` copies only pixel-mask channels and metadata into the latest master. Both inputs must share the same format (PSD or PSB) and canvas size. It checks layer name, kind and positive layer ID when recorded, and rejects unchanged edits or conflicting target masks. If IDs are absent, verify the selected paths carefully, especially for duplicate names. Other handoff changes require separate review.
+
+Schema 2 records use the stored mask samples. For an older record, preserve the edited copy and run `manual-copy` on the untouched original using fresh destinations. Use the new record with the existing edited copy. If the original is unavailable, compare the revisions manually.
 
 Keep `handoff.json` alongside the working copies. It records hashes and dimensions, not private project paths. Preserve the edited copy after integration. Inspect the output and compare a fresh preview; passing the structural check does not establish cross-editor rendering parity.
 

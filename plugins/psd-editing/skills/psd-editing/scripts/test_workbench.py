@@ -3,6 +3,7 @@
 """Run from any directory: python test_workbench.py. Author: MaxDecapitars."""
 import json
 import tempfile
+from unittest import TestCase, mock
 from pathlib import Path
 
 from PIL import Image
@@ -11,6 +12,66 @@ from psd_tools.api.layers import PixelLayer, Group
 from psd_tools.constants import Resource
 
 import psd_workbench as work
+
+
+def check_guards(root, source):
+    checks = TestCase()
+    copy = root / 'new.psd'
+    with checks.assertRaisesRegex(ValueError, 'different paths'):
+        work.manual_copy(source, copy, '0', copy)
+    with checks.assertRaises(FileNotFoundError):
+        work.manual_copy(source, copy, '0', root / 'missing' / 'record.json')
+    assert not copy.exists()
+
+    # Simulate another process publishing a preview while the render runs.
+    preview = root / 'race.png'
+    def render(*args, **kwargs):
+        preview.write_bytes(b'other result')
+        return Image.new('RGB', (2, 2))
+    with mock.patch.object(PSDImage, 'composite', render), checks.assertRaises(FileExistsError):
+        work.preview(source, preview)
+    assert preview.read_bytes() == b'other result'
+
+    # A concurrent edit during save must prevent publication.
+    latest = root / 'concurrent.psd'
+    latest.write_bytes(source.read_bytes())
+    save = PSDImage.save
+    def concurrent_save(doc, *args, **kwargs):
+        save(doc, *args, **kwargs)
+        latest.write_bytes((root / 'latest.psd').read_bytes())
+    with mock.patch.object(PSDImage, 'save', concurrent_save), checks.assertRaisesRegex(ValueError, 'Input changed'):
+        work.merge_mask(root / 'edited.psd', latest, '0', root / 'handoff.json', copy)
+    assert not copy.exists()
+
+    with checks.assertRaisesRegex(ValueError, 'matching format'):
+        work.merge_mask(root / 'large.psb', source, '0', root / 'handoff.json', copy)
+    record = json.loads((root / 'handoff.json').read_text(encoding='utf-8'))
+    record['layer_id'] = 12345
+    work.write_json(root / 'wrong-id.json', record)
+    with checks.assertRaisesRegex(ValueError, 'identity'):
+        work.merge_mask(root / 'edited.psd', source, '0', root / 'wrong-id.json', copy)
+    del record['schema']
+    work.write_json(root / 'old.json', record)
+    with checks.assertRaisesRegex(ValueError, 'Unsupported record'):
+        work.merge_mask(root / 'edited.psd', source, '0', root / 'old.json', copy)
+    with mock.patch.object(PixelLayer, 'has_vector_mask', return_value=True), checks.assertRaisesRegex(ValueError, 'vector'):
+        work.manual_copy(source, copy, '0', root / 'vector.json')
+    assert not copy.exists()
+
+
+def check_off_canvas():
+    def masked(value):
+        doc = PSDImage.new('RGBA', (8, 8))
+        layer = PixelLayer.frompil(Image.new('RGBA', (8, 8), 'white'), doc)
+        samples = Image.new('L', (9, 8), 255)
+        samples.putpixel((0, 0), value)
+        layer.create_mask(samples, left=-1, top=0)
+        return work.mask_pixels(doc, layer).tobytes(), work.mask_info(doc, layer)
+
+    visible, baseline = masked(0)
+    changed_visible, changed = masked(127)
+    assert visible == changed_visible
+    assert baseline['pixels_sha256'] != changed['pixels_sha256']
 
 
 def run():
@@ -77,6 +138,8 @@ def run():
         work.save_new(grouped, root / 'group-mask.psd')
         reopened = PSDImage.open(root / 'group-mask.psd')
         assert work.mask_pixels(reopened, reopened[0]).tobytes() == bytes([153]) * (40 * 36)
+        check_guards(root, source)
+        check_off_canvas()
     print('PASS: creation, inspection, previews, lossless handoff, cropped mask merge, unrelated edits, conflict and overwrite guards.')
 
 
