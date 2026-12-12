@@ -23,6 +23,11 @@
             "name": "code-reviewer",
             "source": "./plugins/code-reviewer",
             "category": "Productivity"
+        },
+        {
+            "name": "psd-editing",
+            "source": "./plugins/psd-editing",
+            "category": "Productivity"
         }
     ]
 }
