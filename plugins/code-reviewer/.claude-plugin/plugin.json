@@ -1,0 +1,15 @@
+{
+  "name": "code-reviewer",
+  "description": "Adversarial code reviews, PR retrospectives, and governed review-rule workflows.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Bryann Torres"
+  },
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "quality",
+    "pull-requests",
+    "review-rules"
+  ]
+}
