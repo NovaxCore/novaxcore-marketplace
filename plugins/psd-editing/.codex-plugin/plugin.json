@@ -29,5 +29,6 @@
       "Make the requested changes while preserving editable layers.",
       "Prepare a copy so I can refine its mask by hand."
     ]
-  }
+  },
+  "license": "MIT"
 }

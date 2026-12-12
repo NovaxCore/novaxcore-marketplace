@@ -12,5 +12,6 @@
     "layered-editing",
     "masks",
     "python"
-  ]
+  ],
+  "license": "MIT"
 }

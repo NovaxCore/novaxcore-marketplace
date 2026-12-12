@@ -1,5 +1,6 @@
 ---
 name: psd-editing
+license: MIT
 description: Inspect, create and edit layered PSD/PSB documents without Photoshop. Preserve editable layers, masks, native text, effects, smart objects, color profiles and previews; prepare manual-edit copies and integrate the user's changes. Use when working with PSD or PSB files.
 metadata:
   author: MaxDecapitars

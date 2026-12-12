@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 MaxDecapitars
 """Run from any directory: python test_workbench.py. Author: MaxDecapitars."""
 import json
 import tempfile

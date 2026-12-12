@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 MaxDecapitars
 """Portable PSD helpers. Author: MaxDecapitars. Requires Python 3.11+."""
 import argparse
 import copy

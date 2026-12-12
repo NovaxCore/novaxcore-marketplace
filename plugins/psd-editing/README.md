@@ -25,3 +25,9 @@ No files, scripts, fonts, artwork or settings from the original chat are needed.
 The CLI supports inspection, previews, layered raster assembly, full-canvas mask extraction, byte-identical manual-edit copies and exact pixel-mask reintegration with conflict checks. Native text, vectors, smart-object transforms and complex effects have detailed implementation guidance but no generic one-click editor. Test results do not imply Photoshop was used.
 
 No proprietary artwork, fonts or third-party library source is included. Third-party dependencies retain their own licenses. This package does not assign a new license to the user's existing artwork.
+
+## License
+
+This plugin's original instructions, scripts, and documentation are licensed under the [MIT License](LICENSE), copyright (c) 2026 MaxDecapitars. The standalone skill also includes its own copy of the license. This explicit plugin license applies to this plugin; it does not change the marketplace root license or other plugins.
+
+Third-party Python packages retain their own licenses. No dependency source, proprietary artwork, or fonts are bundled, and this license does not relicense user input files.
