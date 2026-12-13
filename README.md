@@ -35,9 +35,17 @@ Skills:
 - `ponytail-debt` — collect `ponytail:` comments into a debt ledger.
 - `ponytail-help` — show Ponytail modes and skills.
 
+### [PSD Editing](./plugins/psd-editing/)
+
+Layered PSD/PSB inspection and editing without Photoshop, including portable Python helpers and manual mask handoffs. Authored by **MaxDecapitars**.
+
+- `psd-editing` — inspect layers, assemble raster artwork, preserve editable content, prepare manual-edit copies, and integrate pixel-mask changes into the latest master.
+- Includes pinned Python dependencies, technical references, and synthetic regression checks; no private assets or machine-specific paths.
+- Advanced native text, vector, smart-object, and effect edits are documented workflows rather than a claim of full Photoshop parity.
+
 ## Marketplace catalogs
 
-Both marketplace catalogs currently list **ICM Architect**, **Ponytail**, and **Code Reviewer**:
+Both marketplace catalogs currently list **ICM Architect**, **Ponytail**, **Code Reviewer**, and **PSD Editing**:
 
 - [Claude Code catalog](./.claude-plugin/marketplace.json)
 - [Codex catalog](./.agents/plugins/marketplace.json)

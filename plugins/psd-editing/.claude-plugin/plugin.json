@@ -1,0 +1,17 @@
+{
+  "name": "psd-editing",
+  "description": "Inspect and edit layered PSD/PSB files without Photoshop, with portable Python tools and a manual-edit handoff workflow.",
+  "version": "0.1.0",
+  "author": {
+    "name": "MaxDecapitars"
+  },
+  "keywords": [
+    "psd",
+    "psb",
+    "photoshop",
+    "layered-editing",
+    "masks",
+    "python"
+  ],
+  "license": "MIT"
+}

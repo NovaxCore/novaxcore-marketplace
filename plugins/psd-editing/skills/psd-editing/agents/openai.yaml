@@ -1,0 +1,6 @@
+interface:
+  display_name: "PSD Editing"
+  short_description: "Edit layered PSDs and integrate manual mask changes"
+  default_prompt: "Use $psd-editing to inspect and edit this PSD or PSB while preserving editable content and preparing a manual-edit copy when useful."
+policy:
+  allow_implicit_invocation: true
