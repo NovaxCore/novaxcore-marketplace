@@ -5,7 +5,7 @@
         "email": "40041090+Largnaster@users.noreply.github.com"
     },
     "metadata": {
-        "version": "0.1.0",
+        "version": "1.0.0",
         "description": "NovaxCore Marketplace for Claude Code plugins"
     },
     "plugins": [
