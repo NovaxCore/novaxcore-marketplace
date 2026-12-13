@@ -22,9 +22,9 @@ logs/
 !plugins/**/logs/
 *.log
 # Python
+.venv/
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 # Build outputs
 dist/
 build/

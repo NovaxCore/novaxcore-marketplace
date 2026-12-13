@@ -28,6 +28,6 @@ No proprietary artwork, fonts or third-party library source is included. Third-p
 
 ## License
 
-This plugin's original instructions, scripts, and documentation are licensed under the [MIT License](LICENSE), copyright (c) 2026 MaxDecapitars. The standalone skill also includes its own copy of the license. This explicit plugin license applies to this plugin; it does not change the marketplace root license or other plugins.
+This plugin's original instructions, scripts, and documentation are licensed under the [MIT License](skills/psd-editing/LICENSE), copyright (c) 2026 MaxDecapitars. The license file lives inside the skill so standalone installations include it. The marketplace root and other plugins retain their own licenses.
 
 Third-party Python packages retain their own licenses. No dependency source, proprietary artwork, or fonts are bundled, and this license does not relicense user input files.
