@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sync PR Stack"
+  short_description: "Preview and synchronize stacked GitHub pull requests"
+  default_prompt: "Use $sync-pr-stack to preview changes to this PR stack and identify any blocked branches."
+policy:
+  allow_implicit_invocation: true
