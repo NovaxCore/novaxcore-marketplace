@@ -1,6 +1,6 @@
 {
   "name": "code-reviewer",
-  "version": "0.1.0+codex",
+  "version": "1.0.0+codex",
   "description": "Adversarial code reviews, PR retrospectives, and governed review-rule workflows.",
   "author": {
     "name": "Bryann Torres"
