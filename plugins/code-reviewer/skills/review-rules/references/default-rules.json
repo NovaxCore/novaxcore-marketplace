@@ -1,0 +1,274 @@
+{
+    "schema_version": 1,
+    "catalog_version": 5,
+    "purpose": "# Adaptive Code-Review Protocol\n\nUse this protocol for a branch, PR, diff, or current-change review. Its goal\nis two separate outcomes: broad enough discovery to avoid obvious blind spots,\nthen strict validation to avoid false positives. More passes are not proof;\nevidence is.",
+    "rules": [
+        {
+            "id": "BASE-SHARED-001",
+            "version": 2,
+            "status": "active",
+            "section": "shared",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Read applicable repository instructions and the relevant .agentic-rules/ files before judging the work. Follow the project entrypoints and applicable stack, architecture, common, and custom conventions; cite the effective file and section when reporting a convention violation. Current explicit user instructions and the host instruction hierarchy still govern. For string extraction, follow the applicable project convention: where it requires named constants for business-logic strings, enforce that requirement even for single-use exception messages, log templates, and context keys. The former usage-count/length heuristic and blanket inline-SLF4J exception are superseded; do not use them to oppose the current convention. Read project-specific formatting and logging overrides rather than assuming one global formatting style. If applicable files are missing, stale, or contradictory, disclose the gap and resolve it from current instructions without silently reinstating the historical inline preference.",
+            "supersedes": [
+                "BASE-SHARED-001@1"
+            ]
+        },
+        {
+            "id": "BASE-SHARED-002",
+            "version": 2,
+            "status": "active",
+            "section": "shared",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Keep code, logs, credentials, customer data, and internal context inside authorized tools. Do not upload, paste, or disclose them to an external service. Ask before production access or mutation."
+        },
+        {
+            "id": "BASE-SHARED-003",
+            "version": 1,
+            "status": "active",
+            "section": "shared",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Prefer deterministic evidence first: compiler, tests, linters, formatters,\n  static analysis, local traces, and repository history when available."
+        },
+        {
+            "id": "BASE-SHARED-004",
+            "version": 1,
+            "status": "active",
+            "section": "shared",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Do not report a cosmetic formatter/linter issue that an available\n  deterministic check already owns, unless it has additional technical impact."
+        },
+        {
+            "id": "BASE-SHARED-005",
+            "version": 1,
+            "status": "active",
+            "section": "shared",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Do not call a claim verified without inspectable evidence; distinguish facts,\n  supported inferences, and unknowns."
+        },
+        {
+            "id": "BASE-SHARED-006",
+            "version": 1,
+            "status": "active",
+            "section": "shared",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Follow the project architecture and avoid unrelated refactors."
+        },
+        {
+            "id": "BASE-SHARED-007",
+            "version": 1,
+            "status": "active",
+            "section": "shared",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Use independent roles only when the host supports them. Otherwise perform\n  the same roles sequentially and say that independence was limited."
+        },
+        {
+            "id": "BASE-SHARED-008",
+            "version": 1,
+            "status": "active",
+            "section": "shared",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "External models, remote sandboxes, or extra services are optional tools, not\n  requirements. Use them only with explicit user authorization and only after\n  confirming they are approved for the supplied data."
+        },
+        {
+            "id": "BASE-CODE-001",
+            "version": 1,
+            "status": "active",
+            "section": "code-review",
+            "title": "1. Establish the review boundary",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "1. Record the working-tree state, comparison base or merge base, changed\n   files, and generated or vendored content excluded from review.\n2. Read repository instructions, relevant architecture documents, CI checks,\n   and the code paths affected by the diff.\n3. Build a change manifest for every changed file or hunk: purpose, affected\n   entry points, related untouched code, tests/configuration, and review\n   status. Partition a large diff by flow or coherent file group; do not rely\n   on one long, order-dependent pass.\n4. Run the smallest available deterministic checks that exercise the changed\n   behavior; broaden them only when the risk or evidence gap warrants it.\n   Record both results and checks not run. Do not duplicate their routine\n   findings in the review.\n\nThe baseline is complete only when every relevant changed hunk is marked as\nreviewed, intentionally excluded with a reason, or left as a declared coverage\ngap."
+        },
+        {
+            "id": "BASE-CODE-002",
+            "version": 3,
+            "status": "active",
+            "section": "code-review",
+            "title": "2. Low-cost baseline review",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Review each change group for the behavior it introduces or changes:\n\n- correctness, error handling, contracts, compatibility, and edge cases;\n- data/control flow from entry point to observable effect;\n- test adequacy for non-trivial changed behavior;\n- local architectural and operational conventions;\n- security only when the changed flow handles a trust boundary, authorization,\n  secrets, sensitive data, rendering, deserialization, uploads, or equivalent\n  risk.\n\nFor an authorization change, explicitly contrast allowed and denied cases,\nidentity/role/tenant boundaries when applicable, and whether modified tests\nwould let an overly broad permission appear covered.\n\nDo not file an issue merely because adjacent code could be cleaner. A\npre-existing issue is outside the main findings unless this change introduces\nit, makes it reachable, broadens its impact, or removes a safeguard. Record\nsuch observations separately only when useful to the user.\n\n### Shared component contracts\n\nWhen a change moves validation, normalization, or defaults into a shared component, compare the contracts of affected consumers. Keep consumer-specific requirements at their boundary; share a requirement only when consumers rely on the same invariant or the shared contract is intentionally changing. Use inputs that expose differences between contracts and verify inputs that remain invalid are still rejected.\n\nWhen changing serialization or binding configuration, determine the effective mapper at the actual boundary and verify the resulting wire representation against the applicable contract. Check field names, unknown-field handling, and null behavior where relevant. Report a defect only when an observable contract mismatch is attributable to the change.",
+            "supersedes": [
+                "BASE-CODE-002@1"
+            ]
+        },
+        {
+            "id": "BASE-CODE-003",
+            "version": 1,
+            "status": "active",
+            "section": "code-review",
+            "title": "3. Candidate evidence contract",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Turn each candidate into a falsifiable hypothesis before reporting it:\n\n| Field | Required content |\n|---|---|\n| Location | Changed file and precise line or hunk; related untouched code only as supporting context. |\n| Change relation | How this change introduces, exposes, worsens, or fails to prevent the issue. |\n| Preconditions | Concrete input, state, configuration, timing, or actor needed. |\n| Reachability | Path from a real entry point through guards, validators, middleware, feature flags, retries, and data flow. |\n| Impact | Observable incorrect behavior, safety consequence, data loss, incompatibility, or operational effect. |\n| Evidence | Code path, deterministic-check output, test, trace, documented contract, or reproducible scenario. |\n| Verification | Smallest check that would confirm or disprove the claim. |\n\nFor security candidates, reachability must account for authorization,\nauthentication, validation, encoding, and other guards already on the path.\nPossibility alone is not a finding. Without a reproducible local execution,\nlabel reachability as a supported static inference rather than observed runtime\nbehavior."
+        },
+        {
+            "id": "BASE-CODE-004",
+            "version": 3,
+            "status": "active",
+            "section": "code-review",
+            "title": "4. Escalate only when warranted",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Escalate a focused part of the review when one or more of these applies:\n\n- the change affects authorization, authentication, sensitive data, secrets,\n  payments, destructive actions, public contracts, migrations, concurrency,\n  retries, or data integrity;\n- the diff is large, distributed, generated from several flows, or has a\n  declared coverage gap;\n- behavior crosses services, queues, persistence, configuration, feature\n  flags, or deployment compatibility boundaries;\n- a high-impact candidate lacks decisive evidence; or\n- reviewers disagree on a material, evidence-backed claim.\n\nChoose only lenses that answer the uncertainty. Typical lenses are\ncorrectness/domain behavior, security, contracts/data compatibility,\ntests/reliability, and performance/operations. Give each lens a change group\nand a question; do not ask several agents to repeat the same broad review.\n\nIf additional discovery is needed, use a bounded second pass over uncovered or\nhigh-risk groups, preferably in a different partition order. Do not claim\nrandomness, repeated runs, majority voting, or model diversity proves a\nfinding. Use another model only when it is already available and authorized.\n\n### Activation and retirement\n\nAssess the impact of a change and its independently deployable parts. For high-impact changes such as new features, substantial behavior changes, and new or migrated service dependencies, prefer configuration-controlled activation where feasible. Choose the finest practical rollout scope so teams can enable changes gradually, monitor outcomes, and disable them or return to supported behavior without a deploy rollback or hotfix.\n\nReview the activation default, enabled and disabled behavior, detection signals, and the recovery path. For migrations, trace both paths while they coexist and verify activation prerequisites and affected scopes before retiring the previous path. Confirm whether disabling activation remains a recovery option after retirement. When gating is impractical, assess available containment and recovery measures.\n\nLower-impact changes can ship directly when the assessed risk warrants it. Routine dependency updates, logging or metrics changes, and behavior-preserving refactors are examples. Assess actual effects, including compatibility, rather than assigning impact from the change label. Tie rollout suggestions to a concrete impact and apply the normal finding criteria.\n\n### Readiness of service integrations\n\nWhen a change adds or migrates a service integration, materially increases traffic, or changes an existing contract, verify that affected environments and scopes are ready for activation. Check the caller's effective authorization, including production-specific access; estimate normal and peak traffic, fan-out and retries, and compare it with known limits or capacity; and identify needed coordination when limits may be exceeded. Verify the request and response against the applicable contract, including required fields, serialization, and relevant error responses.\n\nA test-environment result is evidence only for that environment. Use deployment configuration and applicable provider documentation or recorded confirmation to establish production prerequisites. Record missing information as a pending check. Report a finding when evidence shows a concrete mismatch or a rollout would activate an affected scope before a prerequisite is confirmed.",
+            "supersedes": [
+                "BASE-CODE-004@1"
+            ]
+        },
+        {
+            "id": "BASE-CODE-005",
+            "version": 1,
+            "status": "active",
+            "section": "code-review",
+            "title": "5. Challenge and arbitrate",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Keep the artifact frozen while validating candidates. The critic audits the\n*claim*, not the entire codebase again. For each candidate it must return one\nof:\n\n- **Agree** — evidence and impact support the claim.\n- **Disagree with evidence** — name the contradictory code path, check, test,\n  or contract.\n- **Disagree without evidence** — do not accept the objection as a dismissal.\n- **Unresolved** — identify the exact missing check or data needed.\n\nAllow at most one focused rebuttal when it can add new evidence; then an\narbiter decides. The arbiter accepts only findings with a credible changed-code\nrelation, reachability when relevant, technical impact, and evidence. It\ndeduplicates equivalent candidates without losing distinct root causes.\n\nClassify accepted findings as:\n\n- **Blocker** — credible material harm, data loss, security exposure, or merge\n  incompatibility.\n- **Important** — likely regression or significant maintainability/operational\n  risk that is reasonably actionable now.\n- **Minor** — localized, low-risk improvement with evidence.\n- **Dismissed** — unsupported, unreachable, pre-existing without a changed\n  relation, owned solely by a deterministic check, or out of scope."
+        },
+        {
+            "id": "BASE-CODE-006",
+            "version": 1,
+            "status": "active",
+            "section": "code-review",
+            "title": "6. Report",
+            "scope": {
+                "repositories": [
+                    "*"
+                ],
+                "paths": [
+                    "*"
+                ],
+                "languages": [
+                    "*"
+                ]
+            },
+            "statement": "Order accepted findings by severity. Each contains:\n\n```\n<severity> — <file>:<line>\nProblem: <specific behavior>\nWhy this change causes it: <change relation>\nTrigger and reachability: <preconditions and path>\nEvidence: <inspectable source>\nImpact: <observable consequence>\nSuggested fix: <smallest safe correction>\n```\n\nThen include:\n\n1. **Dismissed candidates:** claim, dismissal reason, and evidence.\n2. **Verification:** commands/tools run and result; checks not run and why.\n3. **Coverage:** reviewed change groups, deliberate exclusions, and gaps.\n4. **Residual risk:** unresolved hypotheses and the next check that would\n   resolve each.\n\nIf no candidate meets the evidence contract, say no actionable finding was\ndemonstrated. Do not manufacture balance by inventing minor comments."
+        }
+    ]
+}

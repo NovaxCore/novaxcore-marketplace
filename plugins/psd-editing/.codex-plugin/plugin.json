@@ -1,0 +1,34 @@
+{
+  "name": "psd-editing",
+  "description": "Inspect and edit layered PSD/PSB files without Photoshop, with portable Python tools and a manual-edit handoff workflow.",
+  "version": "1.0.0+codex",
+  "author": {
+    "name": "MaxDecapitars"
+  },
+  "keywords": [
+    "psd",
+    "psb",
+    "photoshop",
+    "layered-editing",
+    "masks",
+    "python"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "PSD Editing",
+    "shortDescription": "Layered PSD editing and manual mask handoffs.",
+    "longDescription": "Inspect and edit layered PSD/PSB files without Photoshop, with portable Python tools and a manual-edit handoff workflow.",
+    "developerName": "MaxDecapitars",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Review"
+    ],
+    "defaultPrompt": [
+      "Inspect this PSD and explain its editable layers.",
+      "Make the requested changes while preserving editable layers.",
+      "Prepare a copy so I can refine its mask by hand."
+    ]
+  },
+  "license": "MIT"
+}
