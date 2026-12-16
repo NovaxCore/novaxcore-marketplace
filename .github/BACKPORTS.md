@@ -20,10 +20,11 @@ target receives a separate backport branch and pull request.
 ## How backports work
 
 Each backport branch starts at the commit resulting from the source pull
-request's merge into `main`. Its name is `backport/main-pr-<number>/<target>`.
-For example, PR #42 produces `backport/main-pr-42/develop` and, if active,
-`backport/main-pr-42/release/1.1`. The names stay the same across retries,
-even if the list of active releases changes.
+request's merge into `main`. Its name is `backport/<target>_MM.dd.HH.mm.ss`,
+using the original merge time in UTC. For example, a merge on December 16 at
+03:41:42 UTC produces `backport/develop_12.16.03.41.42` and, if active,
+`backport/release/1.1_12.16.03.41.42`. All targets use the same timestamp,
+regardless of their order or when the workflow is retried.
 
 The workflow adds an empty commit, allowing a pull request to be created even
 when it has no file changes. Review and merge each backport pull request:
@@ -32,6 +33,14 @@ when it has no file changes. Review and merge each backport pull request:
   review and checks.
 - If there are conflicts, resolve them on that pull request's backport branch,
   then complete the review and merge.
+
+Every backport must be merged into its target. If a production change needs
+correction or reversal, merge a `hotfix/*` or `revert-*` pull request into
+`main` and integrate its backports as well.
+
+Closing a backport without merging leaves the target out of sync. The
+workflow reports a failure on closure. Reopen the original pull request,
+resolve any conflicts there and merge it. Restore its branch first if needed.
 
 Backporting preserves work already present on the target branch. As a result,
 `develop` and active releases can contain changes that are not yet in `main`.
@@ -48,10 +57,14 @@ also allow this. The workflow requests `contents: write` and
 Each target runs as a separate job. If one fails, the others continue. Fix the
 reported problem and rerun the failed jobs from the Actions tab.
 
-- An open or merged pull request from the expected branch to the target is
-  skipped. A pull request closed without merging allows a new one on retry.
-- If the branch is missing, the job recreates it. If it still points to the
-  expected empty commit on the source merge, the job reuses it.
+- A retry skips an open or merged backport. A closed, unmerged backport
+  fails that target's job and links to the original pull request.
+- Keep the hidden `backport-source` marker in the pull request description.
+  If the source cannot be verified, the job stops to avoid mistaking a
+  timestamp collision for a successful backport.
+- If no pull request exists, the job creates the branch if missing.
+  It reuses an existing branch only if it still points to the expected empty
+  commit on the source merge.
 - If the branch has changed, the job fails for that target without overwriting
   any work. Inspect the branch and reopen the original pull request if you
   need to keep conflict resolutions.

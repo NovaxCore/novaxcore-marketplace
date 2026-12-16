@@ -3,15 +3,29 @@ name: Backport main
 on:
   pull_request:
     types: [closed]
-    branches: [main]
+    branches: [main, develop, 'release/**']
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
+  closed-without-merge:
+    if: >-
+      github.event.pull_request.base.ref != 'main' &&
+      github.event.pull_request.merged == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'backport/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report missing backport
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          echo "::error::Backport closed without merging. Reopen $PR_URL and complete the merge."
+          exit 1
+
   targets:
     if: >-
+      github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.merged == true &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       (startsWith(github.event.pull_request.head.ref, 'release/') ||
@@ -37,6 +51,9 @@ jobs:
 
   backport:
     needs: targets
+    permissions:
+      contents: write
+      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -53,20 +70,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_URL: ${{ github.event.pull_request.html_url }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
           MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          branch="backport/main-pr-${PR_NUMBER}/${TARGET}"
+          stamp=$(date -u -d "$MERGED_AT" +%m.%d.%H.%M.%S)
+          branch="backport/${TARGET}_${stamp}"
+          marker="<!-- backport-source: ${PR_NUMBER}; target: ${TARGET} -->"
           message="Backport PR #${PR_NUMBER} to ${TARGET}"
 
           existing=$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/pulls" \
             -f state=all -f base="$TARGET" -f head="$GITHUB_REPOSITORY_OWNER:$branch" -f per_page=100 \
-            | jq -sr '[.[][] | select(.state == "open" or .merged_at != null) | .number][0] // empty')
-          if [ -n "$existing" ]; then
-            echo "Backport PR #${existing} is open or merged for ${TARGET}."
-            exit 0
-          fi
+            | jq -sr --arg marker "$marker" '
+                [.[][]] | max_by(.number) | select(. != null)
+                | if ((.body // "") | contains($marker) | not) then
+                    error("Cannot verify the source of backport PR #\(.number). Check for a branch name collision.")
+                  elif .merged_at != null then "merged"
+                  elif .state == "open" then "open"
+                  else .html_url end')
+          case "$existing" in
+            open|merged)
+              echo "Backport for ${TARGET} is already ${existing}."
+              exit 0 ;;
+            "") ;; # No PR yet.
+            *)
+              echo "::error::Backport closed without merging. Reopen $existing and complete the merge."
+              exit 1 ;;
+          esac
 
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
             remote_ref="refs/remotes/origin/$branch"
@@ -89,4 +120,6 @@ jobs:
 
           gh pr create --base "$TARGET" --head "$branch" \
             --title "$message" \
-            --body "Backport of ${PR_URL} from main to ${TARGET}. Resolve any conflicts on this backport branch before merging."
+            --body "Backport of ${PR_URL} from main to ${TARGET}. Resolve any conflicts on this backport branch before merging.
+
+          ${marker}"
