@@ -20,10 +20,10 @@ target receives a separate backport branch and pull request.
 ## How backports work
 
 Each backport branch starts at the commit resulting from the source pull
-request's merge into `main`. Its name follows the format
-`backport/main_MM.dd.HH.mm.ss`, using UTC. The workflow uses the source merge
-time and increments the seconds for each target so the branches have distinct
-names.
+request's merge into `main`. Its name is `backport/main-pr-<number>/<target>`.
+For example, PR #42 produces `backport/main-pr-42/develop` and, if active,
+`backport/main-pr-42/release/1.1`. The names stay the same across retries,
+even if the list of active releases changes.
 
 The workflow adds an empty commit, allowing a pull request to be created even
 when it has no file changes. Review and merge each backport pull request:
@@ -45,10 +45,16 @@ also allow this. The workflow requests `contents: write` and
 `pull-requests: write`. Checks triggered by a pull request created with
 `GITHUB_TOKEN` may require manual approval.
 
-If a run fails, fix the reported problem and rerun it from the Actions tab. The
-workflow skips existing backport pull requests and reuses a matching branch. If a
-branch name belongs to a different backport, it stops instead of overwriting it;
-resolve the collision before rerunning.
+Each target runs as a separate job. If one fails, the others continue. Fix the
+reported problem and rerun the failed jobs from the Actions tab.
+
+- An open or merged pull request from the expected branch to the target is
+  skipped. A pull request closed without merging allows a new one on retry.
+- If the branch is missing, the job recreates it. If it still points to the
+  expected empty commit on the source merge, the job reuses it.
+- If the branch has changed, the job fails for that target without overwriting
+  any work. Inspect the branch and reopen the original pull request if you
+  need to keep conflict resolutions.
 
 The workflow must be available when the merge is processed; it does not
 automatically handle earlier merges. For an earlier merge, create a branch from
