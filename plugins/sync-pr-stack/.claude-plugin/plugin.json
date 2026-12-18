@@ -1,0 +1,16 @@
+{
+  "name": "sync-pr-stack",
+  "description": "Preview and synchronize stacked GitHub pull requests and shared integration branches from a local Git repository.",
+  "version": "0.1.0",
+  "author": {
+    "name": "MaxDecapitars"
+  },
+  "keywords": [
+    "git",
+    "github",
+    "pull-requests",
+    "stacked-prs",
+    "python"
+  ],
+  "license": "MIT"
+}
