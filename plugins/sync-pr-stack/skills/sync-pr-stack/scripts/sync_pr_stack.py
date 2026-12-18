@@ -41,6 +41,18 @@ def read_config(path, repo):
     return config
 
 
+def walk(roots, edges):
+    """Collect the nodes reachable from roots, even when an edge leads back to a visited node."""
+    seen = set(roots)
+    pending = list(seen)
+    while pending:
+        for neighbor in edges.get(pending.pop(), ()):
+            if neighbor not in seen:
+                seen.add(neighbor)
+                pending.append(neighbor)
+    return seen
+
+
 def graph(config, default, pulls, selected):
     """Compute direct dependencies. A merged parent is a pinned SHA, never a deleted branch."""
     base, aux = config["base"], config["auxiliaries"]
@@ -77,25 +89,33 @@ def graph(config, default, pulls, selected):
                              "and retiring the unused auxiliary manually.")
             parents[name] = [base]
 
+    children = {}
+    for name, deps in parents.items():
+        for parent in deps:
+            children.setdefault(parent, []).append(name)
+    if selected is None:
+        # Configured joins still need validation if a parent is missing or cyclic.
+        candidates = walk({base, *aux}, children) & parents.keys()
+        active = {name for name in candidates if name in children or parents[name] != [base]}
+    else:
+        if selected not in numbers.values() and selected not in merged:
+            raise ValueError(f"PR #{selected} is outside this stack.")
+        # An explicit PR can stand alone. After handoff, merged parents only appear in the config.
+        roots = {selected if selected in merged else pulls[selected].head}
+        roots.update(name for name, ids in aux.items() if selected in ids)
+        active = walk(roots, children) & parents.keys()
+
+    # Validate all required ancestors, including co-parents, without selecting their other children.
+    required = walk(active, parents)
+    scoped = {name: deps for name, deps in parents.items() if name in required}
     try:
-        order = list(TopologicalSorter(parents).static_order())
+        order = list(TopologicalSorter(scoped).static_order())
     except CycleError as exc:
         raise ValueError("Dependency cycle in stack. Check PR bases and local configuration.") from exc
     reachable = {base, *merged}
     for name in order:
         if name in parents and set(parents[name]) <= reachable:
             reachable.add(name)
-    if selected is not None:
-        if selected not in numbers.values() and selected not in merged:
-            raise ValueError(f"PR #{selected} is outside this stack.")
-        active = {selected if selected in merged else pulls[selected].head}
-        for name in order:
-            if name in parents and (selected in aux.get(name, []) or active.intersection(parents[name])):
-                active.add(name)
-    else:
-        # Exclude independent PRs that simply happen to target the integration branch.
-        linked = {p for deps in parents.values() for p in deps}
-        active = {name for name, deps in parents.items() if name in linked or deps != [base]}
     for name in aux.keys() & active:
         if name not in reachable:
             raise ValueError(f"{name} has a closed or unresolved parent. Check PRs {aux[name]} and {base!r}.")
@@ -292,7 +312,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd(), help="Local Git checkout (default: current directory)")
     parser.add_argument("--config", type=Path, help="Path to trusted local JSON config")
-    parser.add_argument("--pr", type=int, help="Limit to this PR and its downstream branches")
+    parser.add_argument("--pr", type=int, help="Select one PR (including a standalone PR) and its descendants")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Preview only (default)")
     mode.add_argument("--push", metavar="PLAN", help="Publish only the reviewed plan matching this ID")

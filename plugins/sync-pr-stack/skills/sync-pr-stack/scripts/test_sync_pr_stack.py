@@ -33,6 +33,30 @@ class GraphTests(unittest.TestCase):
         self.assertNotIn("feature/solo", full)
         self.assertIn("feature/side", full)
 
+    def test_standalone_requires_explicit_selection_and_an_allowed_head(self):
+        targets, numbers, *_ = stack.graph(CONFIG, "main", self.pulls, 5)
+        self.assertEqual(targets, {"feature/solo": ["main"]})
+        self.assertEqual(numbers, {"feature/solo": 5})
+        for change in ({"head": "fix/solo"}, {"base": "other"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                stack.graph(CONFIG, "main", {**self.pulls, 5: replace(self.pulls[5], **change)}, 5)
+
+    def test_disconnected_cycle_does_not_block_the_integration_stack(self):
+        full, *_ = stack.graph(CONFIG, "main", self.pulls, None)
+        self.pulls[7] = replace(self.pulls[1], number=7, head="feature/x", base="feature/y")
+        self.pulls[8] = replace(self.pulls[2], number=8, head="feature/y", base="feature/x")
+        targets, *_ = stack.graph(CONFIG, "main", self.pulls, 1)
+        self.assertEqual(list(targets), ["feature/a", "feature/shared", "feature/child", "feature/leaf"])
+        self.assertEqual(stack.graph(CONFIG, "main", self.pulls, None)[0], full)
+        with self.assertRaisesRegex(ValueError, "Dependency cycle"):
+            stack.graph(CONFIG, "main", self.pulls, 7)
+
+    def test_cycle_in_a_required_co_parent_still_blocks_selection(self):
+        self.pulls[2] = replace(self.pulls[2], base="feature/side")
+        with self.assertRaisesRegex(ValueError, "Dependency cycle"):
+            stack.graph(CONFIG, "main", self.pulls, 1)
+        self.assertEqual(stack.graph(CONFIG, "main", self.pulls, 5)[0], {"feature/solo": ["main"]})
+
     def test_second_join_waits_for_both_paths(self):
         self.pulls[7] = Pull(7, "feature/end", "feature/second", "3" * 40, "2" * 40)
         config = dict(CONFIG, auxiliaries={**CONFIG["auxiliaries"], "feature/second": [4, 6]})
@@ -138,10 +162,11 @@ class RepositoryTests(unittest.TestCase):
         git(self.repo, "push", self.url, *(f"{oid}:refs/heads/{name}" for name, oid in heads.items()))
         self.heads.update(heads)
 
-    def preview(self, plan=None):
-        pulls = {i: Pull(i, head, base, self.heads[head], self.heads[base])
-                 for i, head, base in [(1, "feature/a", "main"), (2, "feature/b", "main"),
-                                       (3, "feature/child", "feature/shared"), (4, "feature/leaf", "feature/child")]}
+    def preview(self, plan=None, pulls=None):
+        if pulls is None:
+            pulls = {i: Pull(i, head, base, self.heads[head], self.heads[base])
+                     for i, head, base in [(1, "feature/a", "main"), (2, "feature/b", "main"),
+                                           (3, "feature/child", "feature/shared"), (4, "feature/leaf", "feature/child")]}
         self.args.push = plan
         output = io.StringIO()
         with (patch.object(stack, "repository", return_value=(self.url, "example/widgets")),
@@ -150,6 +175,29 @@ class RepositoryTests(unittest.TestCase):
               contextlib.redirect_stdout(output)):
             code = stack.run(self.args)
         return code, output.getvalue()
+
+    def test_standalone_plan_is_bound_to_the_explicit_pr(self):
+        self.config.write_text(json.dumps(dict(CONFIG, auxiliaries={})), encoding="utf-8")
+        advanced = self.commit("base", "new base", self.base)
+        self.seed({"main": advanced})
+        pulls = {5: Pull(5, "feature/a", "main", self.a, advanced)}
+        _, full = self.preview(pulls=pulls)
+        self.assertIn("0 managed branches", full)
+        self.assertNotIn("--push", full)
+        self.args.pr = 5
+        _, report = self.preview(pulls=pulls)
+        self.assertIn("UPDATE    #5 feature/a <- main", report)
+        plan = re.search(r"--push ([a-f0-9]+)", report)[1]
+        self.args.pr = None
+        with self.assertRaisesRegex(ValueError, "no remaining branches"):
+            self.preview(plan, pulls)
+        self.assertEqual(stack.remote_heads(self.repo, self.url, self.heads), self.heads)
+        self.args.pr = 5
+        self.preview(plan, pulls)
+        actual = stack.remote_heads(self.repo, self.url, self.heads)
+        self.assertEqual({k for k in actual if actual[k] != self.heads[k]}, {"feature/a"})
+        self.assertTrue(stack.ancestor(self.origin, advanced, actual["feature/a"]))
+        self.assertTrue(stack.ancestor(self.origin, self.a, actual["feature/a"]))
 
     def test_preview_publish_idempotence_and_dirty_checkout(self):
         new = self.commit("fix", "fix", self.a)
