@@ -53,16 +53,20 @@ def token(directory, repo, remote):
 
 @dataclass(frozen=True)
 class Pull:
+    """The two branch OIDs are live Ref targets, absent when the ref is unavailable."""
+
     number: int
     head: str
     base: str
-    oid: str
-    base_oid: str
+    oid: str | None
+    base_oid: str | None
     state: str = "OPEN"
     merge: str | None = None
 
 
-FIELDS = """number headRefName baseRefName headRefOid baseRefOid state
+# PR-associated headRefOid/baseRefOid can outlive a branch or lag behind its tip.
+FIELDS = """number headRefName baseRefName state
+            headRef { target { oid } } baseRef { target { oid } }
             headRepository { nameWithOwner } mergeCommit { oid }"""
 
 
@@ -140,6 +144,9 @@ def snapshot(access, repo, configured, request=query):
 
 
 def parse_pull(row):
-    return Pull(row["number"], row["headRefName"], row["baseRefName"], row["headRefOid"],
-                row["baseRefOid"], row["state"], (row.get("mergeCommit") or {}).get("oid")
-                if row["state"] == "MERGED" else None)
+    def target_oid(ref):
+        return ((ref or {}).get("target") or {}).get("oid")
+
+    merge = (row.get("mergeCommit") or {}).get("oid") if row["state"] == "MERGED" else None
+    return Pull(row["number"], row["headRefName"], row["baseRefName"],
+                target_oid(row["headRef"]), target_oid(row["baseRef"]), row["state"], merge)

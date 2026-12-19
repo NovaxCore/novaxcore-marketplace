@@ -134,7 +134,31 @@ def branch_set(targets, base):
     return {base, *targets, *(p for deps in targets.values() for p in deps if isinstance(p, str))}
 
 
+def live_tips(names, pulls):
+    """Require consistent live observations for branches used by this plan."""
+    tips = {}
+    for pr in pulls.values():
+        if pr.state != "OPEN":
+            continue
+        for name, oid in ((pr.head, pr.oid), (pr.base, pr.base_oid)):
+            if name not in names:
+                continue
+            if not isinstance(oid, str) or not re.fullmatch("[0-9a-f]{40}", oid):
+                raise RuntimeError(f"{name} is unavailable on PR #{pr.number}. "
+                                   "Check the branch and run the preview again.")
+            if tips.setdefault(name, oid) != oid:
+                raise RuntimeError(f"{name} has conflicting targets during PR discovery. Run the preview again.")
+    return tips
+
+
+def verify_tips(heads, observed, phase):
+    for name, oid in observed.items():
+        if heads[name] != oid:
+            raise RuntimeError(f"{name} moved {phase}. Run the preview again.")
+
+
 def fetch(directory, remote, names, pulls):
+    expected = live_tips(names, pulls)
     specs = []
     for name in sorted(names):
         ref = "refs/heads/" + name
@@ -150,12 +174,7 @@ def fetch(directory, remote, names, pulls):
         heads[name] = oid
     if set(heads) != names:
         raise RuntimeError("Missing or ambiguous branch in fetched snapshot.")
-    for pr in pulls.values():
-        if pr.state != "OPEN":
-            continue
-        for name, oid in ((pr.head, pr.oid), (pr.base, pr.base_oid)):
-            if name in heads and heads[name] != oid:
-                raise RuntimeError(f"{name} moved during discovery. Run the preview again.")
+    verify_tips(heads, expected, "during discovery")
     return heads
 
 
@@ -298,6 +317,7 @@ def run(args):
             if latest_default != default or graph(config, latest_default, latest, args.pr) != (
                     targets, numbers, merged, notices):
                 raise RuntimeError("PR metadata changed. Review a new preview before publishing.")
+            verify_tips(heads, live_tips(heads, latest), "before publication")
             publish(directory, remote, heads, changes)
             for name, oid in changes.items():
                 print(f"PUSHED    {name} {oid}")

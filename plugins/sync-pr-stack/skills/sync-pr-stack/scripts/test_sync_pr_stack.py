@@ -11,11 +11,62 @@ from pathlib import Path
 from unittest.mock import patch
 
 import sync_pr_stack as stack
-from stack_github import Pull, git, snapshot
+from stack_github import Pull, git, parse_pull, snapshot
 
 
 CONFIG = {"repository": "example/widgets", "base": "main", "headPrefixes": ["feature/"],
           "auxiliaries": {"feature/shared": [1, 2]}}
+
+
+def github_row(number, head, base, tips, **overrides):
+    """GitHub's PR-associated OIDs can differ from the current branch targets."""
+    return dict(number=number, state="OPEN", headRepository={"nameWithOwner": CONFIG["repository"]},
+                headRefName=head, baseRefName=base, headRefOid=tips[head], baseRefOid=tips[base],
+                headRef={"target": {"oid": tips[head]}}, baseRef={"target": {"oid": tips[base]}}) | overrides
+
+
+class DiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.tips = {"feature/a": "1" * 40, "feature/b": "2" * 40, "main": "3" * 40}
+        self.parent = github_row(1, "feature/a", "main", self.tips)
+        self.child = github_row(2, "feature/b", "feature/a", self.tips)
+
+    def test_live_targets_survive_stale_pr_oids_and_repeated_parent_lookup(self):
+        def request(access, document, variables):
+            for field in ("headRef", "baseRef"):
+                self.assertRegex(document, field + r"\s*\{\s*target\s*\{\s*oid\b")
+            page = dict(totalCount=2, pageInfo={"hasNextPage": False},
+                        nodes=[dict(self.parent, headRefOid="4" * 40), dict(self.child, baseRefOid="4" * 40)])
+            return dict(nameWithOwner=CONFIG["repository"], defaultBranchRef={"name": "main"},
+                        pullRequests=page, p1=self.parent)
+
+        _, pulls = snapshot("", CONFIG["repository"], {1}, request)
+        self.assertEqual(pulls[1].oid, self.tips["feature/a"])
+        self.assertEqual(pulls[2].base_oid, self.tips["feature/a"])
+
+    def test_missing_open_refs_and_targets_never_fall_back_to_recorded_oids(self):
+        for side in ("headRef", "baseRef"):
+            for value in (None, {"target": None}):
+                with self.subTest(side=side, value=value), patch.object(stack, "git") as command:
+                    pulls = {2: parse_pull(dict(self.child, **{side: value}))}
+                    with self.assertRaisesRegex(RuntimeError, "unavailable"):
+                        stack.fetch(None, None, set(self.tips), pulls)
+                    command.assert_not_called()
+
+    def test_conflicting_live_tips_from_two_prs_abort_discovery(self):
+        child = dict(self.child, baseRef={"target": {"oid": "4" * 40}})
+        with patch.object(stack, "git") as command:
+            with self.assertRaisesRegex(RuntimeError, "feature/a.*discovery"):
+                stack.fetch(None, None, set(self.tips), {1: parse_pull(self.parent), 2: parse_pull(child)})
+            command.assert_not_called()
+
+    def test_missing_refs_outside_the_selection_do_not_block_it(self):
+        sibling = github_row(2, "feature/b", "main", self.tips, headRef=None)
+        merged = dict(self.parent, number=3, state="MERGED", headRef=None, baseRef=None,
+                      mergeCommit={"oid": "4" * 40})
+        pulls = {1: parse_pull(self.parent), 2: parse_pull(sibling), 3: parse_pull(merged)}
+        expected = {name: self.tips[name] for name in ("main", "feature/a")}
+        self.assertEqual(stack.live_tips(set(expected), pulls), expected)
 
 
 class GraphTests(unittest.TestCase):
@@ -94,9 +145,12 @@ class GraphTests(unittest.TestCase):
 
     def test_pagination_excludes_forks_and_includes_deleted_merged_heads(self):
         def row(n, state, owner):
-            return dict(number=n, headRepository={"nameWithOwner": owner}, state=state,
-                        baseRefName="main", headRefName="feature/" + str(n), headRefOid="1" * 40,
-                        baseRefOid="2" * 40, mergeCommit={"oid": "3" * 40})
+            head = f"feature/{n}"
+            data = github_row(n, head, "main", {head: "1" * 40, "main": "2" * 40},
+                              state=state, headRepository={"nameWithOwner": owner})
+            if state == "MERGED":
+                data.update(headRef=None, mergeCommit={"oid": "3" * 40})
+            return data
 
         def request(access, document, variables):
             first = variables["after"] is None
@@ -108,6 +162,7 @@ class GraphTests(unittest.TestCase):
         _, pulls = snapshot("", "example/widgets", {3}, request)
         self.assertEqual(set(pulls), {2, 3})
         self.assertEqual(pulls[3].merge, "3" * 40)
+        self.assertIsNone(pulls[3].oid)
 
     def test_config_rejects_wrong_repo_and_duplicate_keys(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -162,7 +217,7 @@ class RepositoryTests(unittest.TestCase):
         git(self.repo, "push", self.url, *(f"{oid}:refs/heads/{name}" for name, oid in heads.items()))
         self.heads.update(heads)
 
-    def preview(self, plan=None, pulls=None):
+    def preview(self, plan=None, pulls=None, *, latest=None):
         if pulls is None:
             pulls = {i: Pull(i, head, base, self.heads[head], self.heads[base])
                      for i, head, base in [(1, "feature/a", "main"), (2, "feature/b", "main"),
@@ -171,10 +226,56 @@ class RepositoryTests(unittest.TestCase):
         output = io.StringIO()
         with (patch.object(stack, "repository", return_value=(self.url, "example/widgets")),
               patch.object(stack, "token", return_value=""),
-              patch.object(stack, "snapshot", return_value=("main", pulls)),
+              patch.object(stack, "snapshot", side_effect=[("main", pulls), ("main", pulls if latest is None else latest)]),
               contextlib.redirect_stdout(output)):
             code = stack.run(self.args)
         return code, output.getvalue()
+
+    def test_parent_hotfix_propagates_through_three_prs_with_stale_child_base_oid(self):
+        self.config.write_text(json.dumps(dict(CONFIG, auxiliaries={})), encoding="utf-8")
+        hotfix = self.commit("fix", "hotfix", self.a)
+        self.seed({"feature/a": hotfix})
+        self.args.pr = 1
+        pulls = {
+            1: parse_pull(github_row(1, "feature/a", "main", self.heads)),
+            3: parse_pull(github_row(3, "feature/child", "feature/a", self.heads, baseRefOid=self.a)),
+            4: parse_pull(github_row(4, "feature/leaf", "feature/child", self.heads)),
+        }
+        code, report = self.preview(pulls=pulls)
+        self.assertEqual(code, 0)
+        self.assertIn("UPDATE    #3 feature/child <- feature/a", report)
+        self.assertIn("UPDATE    #4 feature/leaf <- feature/child", report)
+        self.assertEqual(stack.remote_heads(self.repo, self.url, self.heads), self.heads)
+        plan = re.search(r"--push ([a-f0-9]+)", report)[1]
+        self.preview(plan, pulls)
+        actual = stack.remote_heads(self.repo, self.url, self.heads)
+        self.assertTrue(stack.ancestor(self.origin, hotfix, actual["feature/child"]))
+        self.assertTrue(stack.ancestor(self.origin, actual["feature/child"], actual["feature/leaf"]))
+        self.assertEqual(actual["feature/a"], hotfix)
+
+    def test_real_move_between_discovery_and_fetch_aborts(self):
+        row = github_row(1, "feature/a", "main", self.heads)
+        self.seed({"main": self.commit("extra", "advanced", self.base)})
+        # Even a PR-associated OID matching Git must not hide movement since discovery.
+        pulls = {1: parse_pull(dict(row, baseRefOid=self.heads["main"]))}
+        with tempfile.TemporaryDirectory() as tmp:
+            stack.prepare(Path(tmp), self.repo, False)
+            with self.assertRaisesRegex(RuntimeError, "main moved during discovery"):
+                stack.fetch(Path(tmp), self.url, {"main", "feature/a"}, pulls)
+
+    def test_pre_push_snapshot_checks_live_tips_even_with_unchanged_topology(self):
+        self.seed({"feature/a": self.commit("fix", "hotfix", self.a)})
+        self.args.pr = 1
+        pulls = {i: parse_pull(github_row(i, head, base, self.heads))
+                 for i, head, base in [(1, "feature/a", "main"), (2, "feature/b", "main"),
+                                       (3, "feature/child", "feature/shared")]}
+        plan = re.search(r"--push ([a-f0-9]+)", self.preview(pulls=pulls)[1])[1]
+        for oid in (self.base, None):
+            latest = {**pulls, 2: replace(pulls[2], oid=oid)}
+            with self.subTest(oid=oid), patch.object(stack, "publish") as publish:
+                with self.assertRaisesRegex(RuntimeError, "feature/b"):
+                    self.preview(plan, pulls, latest=latest)
+                publish.assert_not_called()
 
     def test_standalone_plan_is_bound_to_the_explicit_pr(self):
         self.config.write_text(json.dumps(dict(CONFIG, auxiliaries={})), encoding="utf-8")
@@ -203,12 +304,16 @@ class RepositoryTests(unittest.TestCase):
         new = self.commit("fix", "fix", self.a)
         self.seed({"feature/a": new})
         status = git(self.repo, "status", "--porcelain").stdout
-        code, report = self.preview()
+        pulls = {1: parse_pull(github_row(1, "feature/a", "main", self.heads, headRefOid=self.a)),
+                 2: parse_pull(github_row(2, "feature/b", "main", self.heads)),
+                 3: parse_pull(github_row(3, "feature/child", "feature/shared", self.heads)),
+                 4: parse_pull(github_row(4, "feature/leaf", "feature/child", self.heads))}
+        code, report = self.preview(pulls=pulls)
         self.assertEqual(code, 0)
         self.assertIn("3 update(s)", report)
         self.assertEqual(stack.remote_heads(self.repo, self.url, self.heads), self.heads)
         plan = re.search(r"--push ([a-f0-9]+)", report)[1]
-        code, report = self.preview(plan)
+        code, report = self.preview(plan, pulls)
         self.assertEqual(code, 0)
         self.assertEqual(report.count("PUSHED"), 3)
         self.heads = stack.remote_heads(self.repo, self.url, self.heads)
