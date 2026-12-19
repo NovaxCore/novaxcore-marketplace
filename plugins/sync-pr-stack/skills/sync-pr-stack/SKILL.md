@@ -39,6 +39,8 @@ python -B <skill>/scripts/sync_pr_stack.py --repo <checkout> --pr 12
 
 PowerShell accepts `sync-pr-stack.ps1 -Repo <checkout> -Check` and `-PR 12`. A preview is the default. It reads remote commits into a temporary bare Git repository, simulates merges and discards the scratch data. Local edits and unpublished commits are excluded.
 
+For open PRs, compare the live [Git ref targets](https://docs.github.com/en/graphql/reference/git#ref) (`headRef.target.oid` and `baseRef.target.oid`) with the fetched branches. GitHub can retain [PR-associated OIDs](https://docs.github.com/en/graphql/reference/pulls#pullrequest) after a branch is deleted. A child's `baseRefOid` can also lag behind a parent hotfix. Never substitute those OIDs for missing targets. If a required ref or target is unavailable, check whether the branch still exists and the PR base is correct. If live observations disagree, run a fresh preview.
+
 - Follow same-repository open PR bases, including drafts, and configured auxiliary parents. Ignore forks and chains outside the configured integration branch. Head prefixes and protected branch exclusions apply in both modes.
 - The default preview skips standalone PRs. Use `--pr 12` (PowerShell `-PR 12`) to select that PR and its descendants. If #12 stands alone, only its head can receive updates from the integration branch. Publication still requires the same selector and the reviewed plan ID.
 - Check for cycles in the selected branches and their required ancestors. A disconnected cycle does not block the selection. Other parents contribute their current remote tips without being updated.
@@ -56,6 +58,6 @@ python -B <skill>/scripts/sync_pr_stack.py --repo <checkout> --pr 12 --push <pla
 
 PowerShell uses `-PR 12 -Push <plan-id>`. For the full stack, omit the PR selector in both commands. Replace `--check` with `--push`. Use the ID from the matching preview. On drift or rejection, inspect current remote heads and run a fresh preview. Never bypass branch protection or retry a rejected plan blindly.
 
-The script recomputes the plan, checks ancestry, requires exact previous remote tips for all writes and submits one atomic push. Only `UPDATE` rows are sent. It verifies remote heads and reports pushed SHAs. Local tracking branches remain untouched. Conflicts need a separate resolution on the affected branch and a fresh preview.
+The script recomputes the plan and compares its ID with the reviewed one. It rechecks PR dependencies and live targets, including auxiliary inputs, then checks ancestry and reads remote heads again. Only `UPDATE` rows are sent in one atomic push with an exact lease for each write. Read-only inputs are checked before and after the push but are outside the write transaction. If post-push verification fails, inspect the remote before retrying. Local tracking branches remain untouched. Conflicts need a separate resolution on the affected branch and a fresh preview.
 
 Report actual outcomes and outstanding work. A clean Git merge does not prove the code works. Verify required tests and CI separately. Normal authenticated pushes can trigger the repository's workflows.
