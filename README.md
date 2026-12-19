@@ -43,9 +43,16 @@ Layered PSD/PSB inspection and editing without Photoshop, including portable Pyt
 - Includes pinned Python dependencies, technical references, and synthetic regression checks; no private assets or machine-specific paths.
 - Advanced native text, vector, smart-object, and effect edits are documented workflows rather than a claim of full Photoshop parity.
 
+### [Sync PR Stack](./plugins/sync-pr-stack/)
+
+Preview and propagate changes through stacked GitHub pull requests and shared integration branches. Authored by **MaxDecapitars**.
+
+- `sync-pr-stack` — discover dependencies, simulate merges locally and publish a reviewed plan on request.
+- Requires Git 2.38+ and Python 3.10+. Keep each repository's configuration outside its working tree. See the [skill](./plugins/sync-pr-stack/skills/sync-pr-stack/SKILL.md) for setup and examples.
+
 ## Marketplace catalogs
 
-Both marketplace catalogs currently list **ICM Architect**, **Ponytail**, **Code Reviewer**, and **PSD Editing**:
+Both marketplace catalogs currently list **ICM Architect**, **Ponytail**, **Code Reviewer**, **PSD Editing**, and **Sync PR Stack**.
 
 - [Claude Code catalog](./.claude-plugin/marketplace.json)
 - [Codex catalog](./.agents/plugins/marketplace.json)
