@@ -1,0 +1,33 @@
+{
+  "name": "sync-pr-stack",
+  "description": "Preview and synchronize stacked GitHub pull requests and shared integration branches from a local Git repository.",
+  "version": "0.1.0+codex",
+  "author": {
+    "name": "MaxDecapitars"
+  },
+  "keywords": [
+    "git",
+    "github",
+    "pull-requests",
+    "stacked-prs",
+    "python"
+  ],
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Sync PR Stack",
+    "shortDescription": "Preview and sync stacked GitHub pull requests.",
+    "longDescription": "Preview and synchronize stacked GitHub pull requests and shared integration branches from a local Git repository.",
+    "developerName": "MaxDecapitars",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Review"
+    ],
+    "defaultPrompt": [
+      "Preview which branches in this PR stack need updates.",
+      "Check the descendants of this PR for merge conflicts.",
+      "Synchronize the reviewed branches and verify their remote heads."
+    ]
+  }
+}

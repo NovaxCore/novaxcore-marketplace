@@ -28,6 +28,11 @@
             "name": "psd-editing",
             "source": "./plugins/psd-editing",
             "category": "Productivity"
+        },
+        {
+            "name": "sync-pr-stack",
+            "source": "./plugins/sync-pr-stack",
+            "category": "Productivity"
         }
     ]
 }
